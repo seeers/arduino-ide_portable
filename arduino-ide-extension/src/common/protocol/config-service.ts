@@ -111,6 +111,7 @@ export namespace Network {
 }
 
 export interface Config {
+  readonly portable?: boolean;
   readonly locale: string;
   readonly sketchDirUri: string;
   readonly dataDirUri: string;

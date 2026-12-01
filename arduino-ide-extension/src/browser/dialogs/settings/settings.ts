@@ -65,6 +65,7 @@ export interface Settings {
   sketchbookShowAllFiles: boolean; // `arduino.sketchbook.showAllFiles`
 
   sketchbookPath: string; // CLI
+  portable?: boolean;
   additionalUrls: AdditionalUrls; // CLI
   network: Network; // CLI
 }
@@ -209,6 +210,7 @@ export class SettingsService {
       sketchbookShowAllFiles,
       additionalUrls,
       sketchbookPath,
+      portable: cliConfig.config?.portable,
       network,
     };
   }

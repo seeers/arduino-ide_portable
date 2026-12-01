@@ -40,6 +40,7 @@ import {
   isShowPlotterWindowParams,
 } from '../../electron-common/electron-arduino';
 import { IsTempSketch } from '../../node/is-temp-sketch';
+import { resolvePortablePath, toPortablePath } from '../../node/portable-paths';
 import { isAccessibleSketchPath } from '../../node/sketches-service-impl';
 import { ErrnoException } from '../../node/utils/errors';
 
@@ -100,7 +101,7 @@ function enableFileLogger() {
 }
 
 const isProductionMode = !environment.electron.isDevMode();
-if (isProductionMode) {
+if (isProductionMode && !process.env.ARDUINO_IDE_PORTABLE_DIR) {
   enableFileLogger();
 }
 
@@ -177,6 +178,10 @@ export class ElectronMainApplication extends TheiaElectronMainApplication {
   // https://github.com/eclipse-theia/theia/discussions/12135
   private readonly scheduledDeletions: Disposable[] = [];
 
+  protected override makePortable(): boolean {
+    return !!process.env.ARDUINO_IDE_PORTABLE_DIR || super.makePortable();
+  }
+
   override async start(config: FrontendApplicationConfig): Promise<void> {
     createYargs(this.argv, process.cwd())
       .command(
@@ -191,7 +196,7 @@ export class ElectronMainApplication extends TheiaElectronMainApplication {
             })
             .positional('file', { type: 'string' }),
         async (args) => {
-          if (args.electronUserData) {
+          if (args.electronUserData && !process.env.ARDUINO_IDE_PORTABLE_DIR) {
             console.info(
               `using electron user data area : '${args.electronUserData}'`
             );
@@ -362,7 +367,7 @@ export class ElectronMainApplication extends TheiaElectronMainApplication {
       );
       for (const workspace of workspaces) {
         const resolvedPath = await this.resolvePath(
-          workspace.file,
+          resolvePortablePath(workspace.file),
           options.cwd
         );
         if (!resolvedPath) {
@@ -708,7 +713,13 @@ export class ElectronMainApplication extends TheiaElectronMainApplication {
         return true;
       })
       .sort((a, b) => a.file.localeCompare(b.file));
-    this.electronStore.set(WORKSPACES, workspaces);
+    this.electronStore.set(
+      WORKSPACES,
+      workspaces.map((workspace) => ({
+        ...workspace,
+        file: toPortablePath(workspace.file),
+      }))
+    );
     console.log(
       `Stored workspaces roots: ${workspaces.map(({ file }) => file)}`
     );

@@ -124,11 +124,13 @@ export class SettingsComponent extends React.Component<
             className="theia-input stretch"
             type="text"
             value={this.state.sketchbookPath}
+            readOnly={this.state.portable}
             onChange={this.sketchpathDidChange}
           />
           <button
             className="theia-button shrink"
             onClick={this.browseSketchbookDidClick}
+            disabled={this.state.portable}
           >
             {nls.localize('arduino/preferences/browse', 'Browse')}
           </button>

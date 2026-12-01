@@ -79,6 +79,15 @@ export class ConfigServiceImpl
   // Used by frontend to update the config.
   async setConfiguration(config: Config): Promise<void> {
     await this.ready.promise;
+    const portableDirectories = this.portableDirectories;
+    if (portableDirectories) {
+      config = {
+        ...config,
+        portable: true,
+        dataDirUri: FileUri.create(portableDirectories.data).toString(),
+        sketchDirUri: FileUri.create(portableDirectories.user).toString(),
+      };
+    }
     if (Config.sameAs(this.config.config, config)) {
       return;
     }
@@ -175,6 +184,25 @@ export class ConfigServiceImpl
     }
   }
 
+  private get portableDirectories(): Directories | undefined {
+    const {
+      ARDUINO_IDE_PORTABLE_DIR,
+      ARDUINO_DIRECTORIES_DATA,
+      ARDUINO_DIRECTORIES_USER,
+    } = process.env;
+    if (
+      ARDUINO_IDE_PORTABLE_DIR &&
+      ARDUINO_DIRECTORIES_DATA &&
+      ARDUINO_DIRECTORIES_USER
+    ) {
+      return {
+        data: ARDUINO_DIRECTORIES_DATA,
+        user: ARDUINO_DIRECTORIES_USER,
+      };
+    }
+    return undefined;
+  }
+
   private async loadCliConfig(
     initializeIfAbsent = true
   ): Promise<DefaultCliConfig> {
@@ -187,6 +215,14 @@ export class ConfigServiceImpl
       });
       const model = (yaml.safeLoad(content) || {}) as CliConfig;
       this.logger.info(`Loaded CLI configuration: ${JSON.stringify(model)}`);
+      // CLI environment settings win over paths saved on another drive.
+      const portableDirectories = this.portableDirectories;
+      if (portableDirectories) {
+        return {
+          ...model,
+          directories: { ...model.directories, ...portableDirectories },
+        };
+      }
       if (model.directories?.data && model.directories?.user) {
         this.logger.info(
           "'directories.data' and 'directories.user' are set in the CLI configuration model."
@@ -280,6 +316,7 @@ export class ConfigServiceImpl
       additionalUrls,
       network,
       locale,
+      ...(this.portableDirectories && { portable: true }),
     };
   }
 

@@ -16,6 +16,19 @@ The Arduino IDE 2.x is a major rewrite, sharing no code with the IDE 1.x. It is 
 
 You can download the latest release version and nightly builds from the [software download page on the Arduino website](https://www.arduino.cc/en/software).
 
+## Portable mode on Windows
+
+Extract the Windows ZIP **built from this fork** to a writable folder and
+create a folder named `portable` next to `Arduino IDE.exe` before starting it.
+The IDE keeps its preferences, board packages, sketchbook, and libraries
+inside that folder. Existing sketches can be copied into
+`portable/sketchbook` while the IDE is closed.
+
+Keep the `portable` folder next to the executable when moving the IDE. IDE
+updates are manual in portable mode. To update, extract the new ZIP to a
+separate folder and move `portable` next to the new executable after closing
+the old IDE. Board and library updates still use their respective managers.
+
 ## Support
 
 If you need assistance, see the [Help Center](https://support.arduino.cc/hc/en-us/categories/360002212660-Software-and-Downloads) and browse the [forum](https://forum.arduino.cc/index.php?board=150.0).
