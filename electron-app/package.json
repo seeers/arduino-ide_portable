@@ -130,7 +130,11 @@
     "extraResources": [
       {
         "from": "plugins",
-        "to": "app/plugins"
+        "to": "app/plugins",
+        "filter": [
+          "**/*",
+          "!cortex-debug/extension/binary_modules/**/build/Release/.deps/**"
+        ]
       }
     ],
     "win": {
