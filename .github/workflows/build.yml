@@ -256,6 +256,14 @@ jobs:
             merge_channel_files="false"
           fi
 
+          # Manual builds of the portable-mode branch only need Windows.
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" &&
+                "$GITHUB_REF" == "refs/heads/feature/windows-portable-mode" ]]; then
+            build_matrix="$(echo "$build_matrix" | yq --output-format json '[.[] | select(.name == "Windows")]')"
+            artifact_matrix="$(echo "$artifact_matrix" | yq --output-format json '[.[] | select(."job-transfer-artifact-suffix" == "Windows_64bit")]')"
+            merge_channel_files="false"
+          fi
+
           # Signed Windows builds run in sign-windows.yml. Keep the event and ref rules in sync with its guard job.
           if [[
             "${{ secrets.INSTALLER_CERT_WINDOWS_CER != '' }}" == "true" &&
