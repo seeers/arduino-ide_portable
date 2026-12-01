@@ -21,8 +21,12 @@ export class ConfigDirUriProvider {
 
   configDirUri(): URI {
     if (!this.uri) {
+      const portableConfigDir = process.env.ARDUINO_IDE_PORTABLE_DIR
+        ? process.env.THEIA_CONFIG_DIR
+        : undefined;
       this.uri = FileUri.create(
-        join(homedir(), BackendApplicationConfigProvider.get().configDirName)
+        portableConfigDir ??
+          join(homedir(), BackendApplicationConfigProvider.get().configDirName)
       );
     }
     return this.uri;

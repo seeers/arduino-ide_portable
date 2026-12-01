@@ -47,6 +47,7 @@ import {
   Win32DriveRegex,
   maybeNormalizeDrive,
 } from './is-temp-sketch';
+import { resolvePortablePath, toPortablePath } from './portable-paths';
 import { ServiceError } from './service-error';
 import { SettingsReader } from './settings-reader';
 import { ErrnoException } from './utils/errors';
@@ -231,6 +232,16 @@ export class SketchesServiceImpl
       });
       try {
         data = JSON.parse(raw);
+        if (process.env.ARDUINO_IDE_PORTABLE_DIR) {
+          data = Object.fromEntries(
+            Object.entries(data).map(([location, timestamp]) => [
+              location.startsWith('file:')
+                ? location
+                : FileUri.create(resolvePortablePath(location)).toString(),
+              timestamp,
+            ])
+          );
+        }
       } catch (err) {
         this.logger.error(
           `Could not parse recently opened sketches. Raw input was: ${raw}`
@@ -260,7 +271,16 @@ export class SketchesServiceImpl
       `>>> Saving recently opened sketches data: ${JSON.stringify(data)}`
     );
     const fsPath = await this.recentSketchesFsPath;
-    await fs.writeFile(fsPath, JSON.stringify(data, null, 2));
+    const stored = process.env.ARDUINO_IDE_PORTABLE_DIR
+      ? Object.fromEntries(
+          Object.entries(data).map(([uri, timestamp]) => {
+            const file = FileUri.fsPath(uri);
+            const location = toPortablePath(file);
+            return [location === file ? uri : location, timestamp];
+          })
+        )
+      : data;
+    await fs.writeFile(fsPath, JSON.stringify(stored, null, 2));
     this.logger.debug('<<< Successfully saved recently opened sketches data.');
   }
 
@@ -673,11 +693,14 @@ export class SketchesServiceImpl
 
     let basePath: string;
     try {
-      basePath = userCacheDir();
+      basePath =
+        (process.env.ARDUINO_IDE_PORTABLE_DIR &&
+          process.env.ARDUINO_BUILD_CACHE_PATH) ||
+        join(userCacheDir(), 'arduino');
     } catch {
       // Fallback to /tmp
       const { tempDirRealpath } = this.isTempSketch;
-      basePath = tempDirRealpath;
+      basePath = join(tempDirRealpath, 'arduino');
     }
     const buildPaths = [this.buildPathMD5Hash(basePath, sketchPath)];
 
@@ -701,7 +724,7 @@ export class SketchesServiceImpl
   }
 
   private buildPathMD5Hash(basePath: string, path: string): string {
-    return join(basePath, 'arduino', 'sketches', this.buildFolderMD5Hash(path));
+    return join(basePath, 'sketches', this.buildFolderMD5Hash(path));
   }
 
   private buildFolderMD5Hash(path: string): string {

@@ -13,6 +13,7 @@ const CHANGELOG_BASE_URL = `${officialUpdateBaseUrl}/changelog`;
 @injectable()
 export class IDEUpdaterImpl implements IDEUpdater {
   private isAlreadyChecked = false;
+  private readonly portable = !!process.env.ARDUINO_IDE_PORTABLE_DIR;
   private updater = autoUpdater;
   private cancellationToken?: CancellationToken;
   protected theiaFEClient?: IDEUpdaterClient;
@@ -40,6 +41,9 @@ export class IDEUpdaterImpl implements IDEUpdater {
   }
 
   async init(channel: UpdateChannel): Promise<void> {
+    if (this.portable) {
+      return;
+    }
     const feed = updateFeed(channel);
     this.updater.autoDownload = false;
     this.updater.channel = feed.channel;
@@ -55,6 +59,12 @@ export class IDEUpdaterImpl implements IDEUpdater {
   }
 
   async checkForUpdates(initialCheck?: boolean): Promise<UpdateInfo | void> {
+    if (this.portable) {
+      if (initialCheck) {
+        return;
+      }
+      throw new Error('Arduino IDE updates are disabled in portable mode.');
+    }
     if (initialCheck) {
       if (this.isAlreadyChecked) return Promise.resolve();
       this.isAlreadyChecked = true;
@@ -100,6 +110,9 @@ export class IDEUpdaterImpl implements IDEUpdater {
   }
 
   async downloadUpdate(): Promise<void> {
+    if (this.portable) {
+      return;
+    }
     try {
       await this.updater.downloadUpdate(this.cancellationToken);
     } catch (e) {
@@ -113,7 +126,9 @@ export class IDEUpdaterImpl implements IDEUpdater {
   }
 
   quitAndInstall(): void {
-    this.updater.quitAndInstall();
+    if (!this.portable) {
+      this.updater.quitAndInstall();
+    }
   }
 
   disconnectClient(client: IDEUpdaterClient): void {
